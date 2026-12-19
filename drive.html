@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>海边电车镇3D漫游</title>
+
+    <!-- 预加载：高优先级尽早下载背景图 -->
+    <link rel="preload" as="image"
+          href="https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=1600&q=70"
+          fetchpriority="high">
+
+    <!-- ZCOOL XiaoWei 字体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #6ea8c9;
+        }
+
+        /* ===== 背景层 ===== */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background: linear-gradient(160deg, #6ea8c9 0%, #e8b88f 55%, #c98a5e 100%);
+        }
+
+        .bg-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            opacity: 0;
+            transition: opacity 0.7s ease;
+            z-index: 0;
+        }
+        .bg-img.is-loaded { opacity: 1; }
+
+        .bg-layer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background:
+                radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(20,10,0,0.42) 100%),
+                linear-gradient(to bottom, rgba(255,200,150,0.06) 0%, rgba(0,0,0,0.22) 100%);
+            pointer-events: none;
+        }
+
+        /* ===== 首页内容层 ===== */
+        .content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .title {
+            font-size: clamp(2rem, 6vw, 4rem);
+            font-weight: 300;
+            letter-spacing: 0.08em;
+            color: #ffffff;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.35), 0 0 40px rgba(255,220,180,0.25);
+            margin-bottom: 48px;
+            line-height: 1.3;
+        }
+
+        .title .accent {
+            font-weight: 500;
+            background: linear-gradient(135deg, #fff8ee 0%, #ffd9b8 50%, #fff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ===== 液态玻璃按钮 ===== */
+        .liquid-btn {
+            position: relative;
+            padding: 16px 64px;
+            font-size: clamp(1rem, 2.5vw, 1.25rem);
+            font-weight: 400;
+            letter-spacing: 0.15em;
+            color: rgba(255,255,255,0.92);
+            background: rgba(255,255,255,0.12);
+            border: none;
+            border-radius: 100px;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+            backdrop-filter: blur(18px) saturate(180%);
+            -webkit-backdrop-filter: blur(18px) saturate(180%);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25),
+                        inset 0 1px 0 rgba(255,255,255,0.35),
+                        inset 0 -1px 0 rgba(255,255,255,0.08);
+            transition: transform 0.4s cubic-bezier(0.22,1,0.36,1),
+                        box-shadow 0.4s cubic-bezier(0.22,1,0.36,1),
+                        background 0.3s ease;
+            overflow: hidden;
+        }
+
+        .liquid-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 8%;
+            width: 84%; height: 50%;
+            background: linear-gradient(to bottom,
+                rgba(255,255,255,0.45) 0%,
+                rgba(255,255,255,0.08) 60%,
+                rgba(255,255,255,0) 100%);
+            border-radius: 100px 100px 40% 40%;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .liquid-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -60%;
+            width: 70%; height: 200%;
+            background: radial-gradient(ellipse at center,
+                rgba(255,255,255,0.28) 0%,
+                rgba(255,255,255,0.06) 40%,
+                transparent 70%);
+            transform: rotate(25deg);
+            pointer-events: none;
+            animation: liquidShimmer 4.5s ease-in-out infinite;
+        }
+
+        @keyframes liquidShimmer {
+            0%, 100% { transform: rotate(25deg) translateX(0); opacity: 0.6; }
+            50% { transform: rotate(25deg) translateX(120%); opacity: 1; }
+        }
+
+        .liquid-btn:hover {
+            background: rgba(255,255,255,0.2);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.35),
+                        0 0 0 1px rgba(255,255,255,0.15),
+                        inset 0 1px 0 rgba(255,255,255,0.5),
+                        inset 0 -1px 0 rgba(255,255,255,0.1);
+            transform: translateY(-3px) scale(1.02);
+        }
+
+        .liquid-btn:hover::before { opacity: 0.8; }
+
+        .liquid-btn:active {
+            transform: translateY(0) scale(0.98);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3),
+                        inset 0 2px 6px rgba(0,0,0,0.15),
+                        inset 0 1px 0 rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.16);
+            transition-duration: 0.1s;
+        }
+
+        @media (max-width: 480px) {
+            .title { margin-bottom: 36px; }
+            .liquid-btn { padding: 14px 48px; }
+        }
+
+        /* ===== 应用容器（初始隐藏） ===== */
+        #app-container {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: #1a1a2e;
+        }
+
+        #app-container.active {
+            display: block;
+        }
+
+        /* ===== 加载画面 ===== */
+        .loading-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 101;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* 进度条容器 */
+        .progress-wrap {
+            width: min(320px, 80vw);
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e8b88f, #ffd9b8);
+            border-radius: 2px;
+            transition: width 0.15s ease;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            font-weight: 300;
+            color: rgba(255,255,255,0.6);
+            text-align: center;
+            margin-top: 12px;
+            letter-spacing: 0.05em;
+        }
+
+        .progress-percent {
+            font-size: 2.5rem;
+            font-weight: 200;
+            color: #ffffff;
+            text-align: center;
+            margin-bottom: 32px;
+            letter-spacing: 0.02em;
+        }
+
+        /* 原创署名 */
+        .author {
+            position: absolute;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 0.1em;
+            white-space: nowrap;
+        }
+
+        /* ===== iframe 全屏 ===== */
+        #app-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #app-frame.loaded {
+            opacity: 1;
+        }
+
+        /* ===== 返回按钮 ===== */
+        .back-btn {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 102;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .back-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .back-btn:hover {
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 首页 -->
+    <div class="bg-layer">
+        <img id="bgImg"
+             class="bg-img"
+             src="https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=1600&q=70"
+             srcset="https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=800&q=65 800w,
+                     https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=1200&q=70 1200w,
+                     https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=1600&q=70 1600w"
+             sizes="100vw"
+             alt=""
+             fetchpriority="high"
+             decoding="async">
+    </div>
+
+    <div class="content" id="home-content">
+        <h1 class="title">海边电车镇<span class="accent">3D漫游</span></h1>
+        <button class="liquid-btn" type="button" id="enterBtn">进入</button>
+    </div>
+
+    <!-- 应用容器 -->
+    <div id="app-container">
+        <div class="loading-screen" id="loadingScreen">
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <div class="progress-wrap">
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">首次加载可能需要较长时间</div>
+            </div>
+            <div class="author">搞AI的西窗烛 原创</div>
+        </div>
+        <button class="back-btn" id="backBtn">← 返回</button>
+        <iframe id="app-frame" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+    </div>
+
+    <script>
+        // 背景图淡入
+        (function () {
+            var img = document.getElementById('bgImg');
+            if (!img) return;
+
+            function reveal() {
+                img.classList.add('is-loaded');
+            }
+
+            function fallback() {
+                img.removeEventListener('error', fallback);
+                img.src = 'https://images.pexels.com/photos/33318124/pexels-photo-33318124.jpeg?auto=compress&cs=tinysrgb&w=1600&q=60&fallback=1';
+            }
+
+            if (img.complete && img.naturalWidth > 0) {
+                reveal();
+            } else {
+                img.addEventListener('load', reveal, { once: true });
+                img.addEventListener('error', fallback, { once: true });
+            }
+        })();
+
+        // 进入应用
+        (function () {
+            var enterBtn = document.getElementById('enterBtn');
+            var homeContent = document.getElementById('home-content');
+            var appContainer = document.getElementById('app-container');
+            var loadingScreen = document.getElementById('loadingScreen');
+            var appFrame = document.getElementById('app-frame');
+            var backBtn = document.getElementById('backBtn');
+            var progressPercent = document.getElementById('progressPercent');
+            var progressBarFill = document.getElementById('progressBarFill');
+
+            var appUrl = 'https://ac794d6f3434007b5.app.workbuddy.host/?sharecode=K7VD64HSJW';
+            var progress = 0;
+            var isLoaded = false;
+            var progressTimer;
+            var loadTimeout;
+
+            function updateProgress(target, speed) {
+                progressTimer = setInterval(function () {
+                    if (progress >= target || isLoaded) {
+                        clearInterval(progressTimer);
+                        return;
+                    }
+                    progress += 1;
+                    progressPercent.textContent = progress + '%';
+                    progressBarFill.style.width = progress + '%';
+                }, speed);
+            }
+
+            function showApp() {
+                homeContent.style.display = 'none';
+                appContainer.classList.add('active');
+
+                // 模拟进度：0-30% 快速，30-70% 中等，70-95% 慢速，95-100% 等待真实加载
+                updateProgress(30, 30);
+                setTimeout(function () {
+                    updateProgress(70, 50);
+                }, 900);
+                setTimeout(function () {
+                    updateProgress(95, 80);
+                }, 2500);
+
+                appFrame.src = appUrl;
+
+                // 兜底：最多等 45 秒
+                loadTimeout = setTimeout(function () {
+                    if (!isLoaded) finishLoading();
+                }, 45000);
+            }
+
+            function finishLoading() {
+                if (isLoaded) return;
+                isLoaded = true;
+                clearTimeout(loadTimeout);
+                clearInterval(progressTimer);
+
+                progress = 100;
+                progressPercent.textContent = '100%';
+                progressBarFill.style.width = '100%';
+
+                setTimeout(function () {
+                    loadingScreen.classList.add('hidden');
+                    appFrame.classList.add('loaded');
+                    backBtn.classList.add('visible');
+                }, 400);
+            }
+
+            function goBack() {
+                appFrame.src = 'about:blank';
+                appFrame.classList.remove('loaded');
+                loadingScreen.classList.remove('hidden');
+                backBtn.classList.remove('visible');
+                appContainer.classList.remove('active');
+                homeContent.style.display = 'flex';
+
+                progress = 0;
+                progressPercent.textContent = '0%';
+                progressBarFill.style.width = '0%';
+                isLoaded = false;
+                clearInterval(progressTimer);
+                clearTimeout(loadTimeout);
+            }
+
+            appFrame.addEventListener('load', function () {
+                setTimeout(finishLoading, 500);
+            });
+
+            enterBtn.addEventListener('click', showApp);
+            backBtn.addEventListener('click', goBack);
+        })();
+    </script>
+
+</body>
+</html>
